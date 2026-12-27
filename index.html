@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Noemi</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; background:#060818; font-family:-apple-system,'Segoe UI',Roboto,sans-serif; }
+  #stage { position:fixed; inset:0; color:#fff; overflow:hidden; text-align:center;
+    background:radial-gradient(700px 500px at 50% -10%,#1b2452 0%,#0a0e2a 55%,#060818 100%); }
+  canvas { position:absolute; inset:0; width:100%; height:100%; z-index:1; }
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  .fadeUp{animation:fadeUp .8s ease both}
+  .moon{position:absolute;top:34px;right:26px;width:56px;height:56px;border-radius:50%;z-index:2;
+    background:radial-gradient(circle at 36% 34%,#fffdf4,#f3e9c8 58%,#e2d194);
+    box-shadow:0 0 32px 8px rgba(255,246,200,.45),0 0 90px 30px rgba(255,246,200,.14)}
+  .scene{position:relative;z-index:3;display:none;height:100%;overflow-y:auto;padding:24px 16px 30px}
+  #sQ.on{display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:24px}
+  #miniHeart{animation:beatAnim var(--bd,1.15s) ease-in-out infinite}
+  @keyframes beatAnim{0%,100%{transform:scale(var(--bs,1))}14%{transform:scale(calc(var(--bs,1)*1.13))}28%{transform:scale(var(--bs,1))}42%{transform:scale(calc(var(--bs,1)*1.09))}56%{transform:scale(var(--bs,1))}}
+  #miniHeart.frantic{animation:frantic .26s linear infinite}
+  @keyframes frantic{0%{transform:scale(var(--bs,1)) rotate(0deg)}25%{transform:scale(calc(var(--bs,1)*1.16)) rotate(2.2deg) translate(1px,-1px)}50%{transform:scale(var(--bs,1)) rotate(-2deg)}75%{transform:scale(calc(var(--bs,1)*1.19)) rotate(-2.4deg) translate(-1px,1px)}100%{transform:scale(var(--bs,1)) rotate(0deg)}}
+  .scene.on{display:block}
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="cv"></canvas>
+<div class="moon"></div>
+
+<!-- LA DOMANDA -->
+<div id="sQ" class="scene on">
+  <h1 id="qText" style="font-size:37px;line-height:1.22;margin:10px 0 8px;font-weight:800;transition:opacity .6s;text-align:center">Ti va di<br>riprovarci?</h1>
+  <p id="qSub" style="color:#c6cbf2;font-size:16px;margin:0 0 8px;transition:opacity .6s;min-height:22px;text-align:center"></p>
+  <div id="miniHeart" style="width:88px;height:81px;margin:16px auto 8px;filter:drop-shadow(0 0 20px rgba(255,77,109,.7))"></div>
+  <div id="btnArea" style="position:relative;height:180px;width:100%;max-width:360px;margin:6px auto 0;transition:opacity .6s">
+    <button id="btnYes" style="position:absolute;left:50%;top:8px;transform:translateX(-118%);background:linear-gradient(135deg,#ff4d6d,#ff758f);color:#fff;border:none;border-radius:999px;padding:15px 38px;font-size:19px;font-weight:800;cursor:pointer;box-shadow:0 6px 24px rgba(255,77,109,.5);transition:all .35s">S&igrave;</button>
+    <button id="btnNo" style="position:absolute;left:50%;top:8px;transform:translateX(18%);background:rgba(255,255,255,.13);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:15px 38px;font-size:19px;font-weight:700;cursor:pointer;transition:left .18s ease,top .18s ease">No</button>
+  </div>
+</div>
+
+<div id="redGlow" style="position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(circle at 50% 50%,#ff4d6d 0%,#d90429 55%,#8f0f30 100%)"></div>
+
+<!-- FINALE -->
+<div id="sFinale" class="scene" style="padding-top:16vh">
+  <p class="fadeUp" style="font-size:46px;font-weight:900;margin:12px 0 2px;background:linear-gradient(90deg,#ffd166,#ff758f,#ffd166);-webkit-background-clip:text;background-clip:text;color:transparent">Ti amo.</p>
+  <p class="fadeUp" style="color:#e3e6ff;font-size:14.5px;margin:0 0 18px">Buon anno, Noemi. Che sia il nostro.</p>
+  <div class="fadeUp" style="background:#fff;color:#333;border-radius:14px;padding:14px 16px;max-width:320px;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.35)">
+    <p style="font-style:italic;margin:0;font-size:15px;color:#444">Finch&eacute; ti vedo sorridere, io sono felice. Resta felice, amore mio.</p>
+    <div style="text-align:right;color:#ff4d6d;font-size:13px;margin-top:3px">&#10084;</div>
+  </div>
+  
+<audio id="bgm" src="https://cdn.shopify.com/s/files/1/1019/9800/2553/files/moment.mp3?v=1798389022" loop preload="auto"></audio>
+<button id="musicBtn" style="position:absolute;top:12px;left:12px;z-index:8;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(10,12,34,.55);color:#fff;font-size:16px;cursor:pointer;display:none">&#127925;</button>
+<div id="playerBox" class="fadeUp" style="background:rgba(10,12,34,.85);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:12px 14px;max-width:320px;margin:20px auto 0">
+    <div style="font-size:12px;color:#cfd6ff;margin-bottom:6px;text-align:left">&#127911; Parole mie, per te. Ascolta fino in fondo.</div>
+    <audio id="aud" controls style="width:100%" src="https://cdn.shopify.com/s/files/1/1019/9800/2553/files/vocale.mp3?v=1798389023"></audio>
+  </div>
+</div>
+
+
+
+<script>
+(function(){
+var HEART_SVG='<svg viewBox="0 0 100 92" style="width:100%;height:100%;display:block"><defs><radialGradient id="hg" cx="35%" cy="26%" r="85%"><stop offset="0%" stop-color="#ffb3c1"/><stop offset="30%" stop-color="#ff5c8a"/><stop offset="68%" stop-color="#e01e4f"/><stop offset="100%" stop-color="#8f0f30"/></radialGradient><filter id="softb" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2"/></filter></defs><path d="M50 85 C19 64 5 47 5 28.5 C5 13.5 16.5 4.5 29 4.5 C39.5 4.5 47.5 11 50 20.5 C52.5 11 60.5 4.5 71 4.5 C83.5 4.5 95 13.5 95 28.5 C95 47 81 64 50 85 Z" fill="url(#hg)"/><ellipse cx="32" cy="23" rx="13" ry="7.5" fill="#ffffff" opacity="0.55" filter="url(#softb)" transform="rotate(-18 32 23)"/><ellipse cx="65" cy="16" rx="6" ry="3.6" fill="#ffffff" opacity="0.35" filter="url(#softb)" transform="rotate(-12 65 16)"/><path d="M50 85 C19 64 5 47 5 28.5 C5 13.5 16.5 4.5 29 4.5 C39.5 4.5 47.5 11 50 20.5" fill="none" stroke="#ffd6dd" stroke-width="1.6" opacity="0.5"/></svg>';
+document.getElementById('miniHeart').innerHTML=HEART_SVG;
+
+var stage=document.getElementById('stage'),cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+var W,H,stars=[],rain=[],parts=[],mode='bg';
+function size(){W=stage.clientWidth;H=stage.clientHeight;cv.width=W;cv.height=H;
+  stars=[];for(var k=0;k<90;k++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.3+0.3,p:Math.random()*6.28});
+  rain=[];for(var k=0;k<26;k++)rain.push({x:Math.random()*W,y:Math.random()*H,s:0.5+Math.random()*0.9,sz:6+Math.random()*8,o:0.18+Math.random()*0.4,sw:Math.random()*6.28});}
+size(); addEventListener('resize',size);
+function heartPath(x,y,s,col,alpha){ctx.save();ctx.translate(x,y);ctx.scale(s/16,s/16);ctx.globalAlpha=alpha;ctx.fillStyle=col;
+  ctx.beginPath();ctx.moveTo(0,5);ctx.bezierCurveTo(-9,-3,-4,-11,0,-5);ctx.bezierCurveTo(4,-11,9,-3,0,5);ctx.fill();ctx.restore();}
+function loop(t){
+  ctx.clearRect(0,0,W,H);
+  if(mode==='bg'||mode==='stars'||mode==='fw'){
+    stars.forEach(function(s){ctx.globalAlpha=0.28+0.55*Math.abs(Math.sin((t||0)/900+s.p));ctx.fillStyle='#fff';
+      ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.fill();});
+    ctx.globalAlpha=1;
+  }
+  if(mode==='bg'){rain.forEach(function(r){r.y+=r.s;r.x+=Math.sin((t||0)/700+r.sw)*0.3;if(r.y>H+12){r.y=-12;r.x=Math.random()*W;}
+    heartPath(r.x,r.y,r.sz,'#ff5c8a',r.o);});}
+  if(mode==='fw'){
+    parts=parts.filter(function(p){return p.l>0&&p.y<H+14;});
+    parts.forEach(function(p){p.trail.push({x:p.x,y:p.y});if(p.trail.length>5)p.trail.shift();
+      p.x+=p.vx;p.y+=p.vy;p.vy+=0.045;p.vx*=0.99;p.l-=0.008;
+      p.trail.forEach(function(tp,j){ctx.globalAlpha=Math.max(p.l,0)*(j/6)*0.6;ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(tp.x,tp.y,p.r*0.7,0,7);ctx.fill();});
+      ctx.globalAlpha=Math.max(p.l,0);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();});
+    ctx.globalAlpha=1;
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+function show(id){document.querySelectorAll('.scene').forEach(function(s){s.classList.toggle('on',s.id===id);});}
+
+/* --- Domanda: conferme e No che scappa --- */
+var confirms=['Davvero?','Non hai cliccato per sbaglio?','Sicura sicura?','Ci hai pensato bene?','Proprio sicura sicura?','Ultimissima possibilit\u00e0 di ripensarci...'];
+var subs=['Pensaci un attimo...','Controlla bene il dito...','Dillo solo se lo pensi davvero...','Prenditi pure un secondo...','Il cuore sta gi\u00e0 battendo forte...','Dopo questa, non si torna indietro...'];
+var stage_i=0, yesScale=1;
+var btnYes=document.getElementById('btnYes'), btnNo=document.getElementById('btnNo'),
+    area=document.getElementById('btnArea'), mini=document.getElementById('miniHeart'),
+    qText=document.getElementById('qText'), qSub=document.getElementById('qSub');
+function flee(){
+  var aw=area.clientWidth, ah=area.clientHeight;
+  btnNo.style.transform='none';
+  btnNo.style.left=(10+Math.random()*(aw-100))+'px';
+  btnNo.style.top=(Math.random()*(ah-56))+'px';
+  yesScale=Math.min(1.45,yesScale+0.09);
+  btnYes.style.fontSize=(19*yesScale)+'px';
+  btnYes.style.padding=(15*yesScale)+'px '+(38*yesScale)+'px';
+}
+btnNo.addEventListener('pointerenter',flee);
+btnNo.addEventListener('touchstart',function(e){e.preventDefault();flee();},{passive:false});
+btnNo.addEventListener('click',function(e){e.preventDefault();flee();});
+btnYes.addEventListener('click',function(){
+  if(stage_i<confirms.length){
+    qText.innerHTML=confirms[stage_i];
+    qSub.textContent=subs[stage_i];
+    stage_i++;
+    var bds=[1.15,0.98,0.84,0.72,0.62,0.53,0.45];
+    mini.style.setProperty('--bs', String(1+stage_i*0.15));
+    mini.style.setProperty('--bd', bds[Math.min(stage_i,bds.length-1)]+'s');
+    if(stage_i>=confirms.length) mini.classList.add('frantic');
+    yesScale=Math.min(1.6,yesScale+0.12);
+    btnYes.style.fontSize=(19*yesScale)+'px';
+    btnYes.style.padding=(15*yesScale)+'px '+(38*yesScale)+'px';
+  } else {
+    growInPlace();
+  }
+});
+
+/* --- Cuore che cresce sul posto, esplode, fuochi --- */
+function growInPlace(){
+  // Tutto il resto sfuma via in fretta, resta solo il cuore
+  ['qText','qSub','btnArea'].forEach(function(id){
+    var el=document.getElementById(id); el.style.transition='opacity .35s'; el.style.opacity='0'; el.style.pointerEvents='none';
+  });
+  document.querySelector('.moon').style.transition='opacity .35s';
+  document.querySelector('.moon').style.opacity='0';
+  var cur=parseFloat(mini.style.getPropertyValue('--bs'))||1;
+  var base=88*cur;
+  mini.classList.remove('frantic');
+  mini.style.animation='none';
+  mini.style.width=base+'px'; mini.style.height=(base*0.92)+'px';
+  mini.style.position='fixed'; mini.style.left='50%'; mini.style.top='44%';
+  mini.style.zIndex='6'; mini.style.margin='0';
+  mini.style.transition='transform .12s ease-out';
+  mini.style.transform='translate(-50%,-50%) scale(1)';
+  beatGrow();
+}
+function beatGrow(){
+  var glow=document.getElementById('redGlow');
+  var scales=[1.3,1.7,2.2,2.9,3.8,5,6.6,8.8,12];
+  var waits=[430,390,350,310,270,230,195,160,130];
+  var i=0;
+  function step(){
+    if(i>=scales.length){ explodeHeart(); return; }
+    var s=scales[i];
+    mini.style.transform='translate(-50%,-50%) scale('+(s*1.08)+')';
+    setTimeout(function(){ mini.style.transform='translate(-50%,-50%) scale('+s+')'; },95);
+    if(i>=3) glow.style.opacity=String(Math.min(1,(i-2)/5));
+    var w=waits[i]; i++;
+    setTimeout(step,w);
+  }
+  step();
+}
+function explodeHeart(){
+  var glow=document.getElementById('redGlow');
+  var cy=H*0.44;
+  mini.style.transition='transform .18s ease-in, opacity .18s';
+  mini.style.transform='translate(-50%,-50%) scale(16)'; mini.style.opacity='0';
+  mode='fw';
+  var cols=['#ff4d6d','#ff8fa3','#ffd166','#fff0f3','#e01e4f'];
+  for(var k=0;k<170;k++){var a=Math.random()*Math.PI*2,sp=1+Math.random()*6.4;
+    parts.push({x:W/2,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-0.6,l:1,col:cols[k%cols.length],r:1.4+Math.random()*2.2,trail:[]});}
+  setTimeout(function(){ glow.style.opacity='0'; },350);
+  fireworks(W/2,cy);
+  setTimeout(function(){
+    mode='stars'; show('sFinale');
+    setTimeout(function(){var a=document.getElementById('aud');try{a.play();}catch(e){}},1200);
+  },5200);
+}
+function fireworks(cx,cy){
+  var colors=['#ffd166','#ef476f','#06d6a0','#118ab2','#ff8fa3','#c77dff'];
+  function burst(x,y,big){var col=colors[Math.floor(Math.random()*colors.length)];
+    var n=big?64:40, pw=big?4.4:3.2;
+    for(var k=0;k<n;k++){var a=Math.random()*Math.PI*2,s=1+Math.random()*pw;
+      parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,col:col,r:1.3+Math.random()*1.6,trail:[]});}}
+  // I fuochi nascono dal cuore appena esploso, nel suo stesso punto
+  burst(cx,cy,true); burst(cx,cy,true);
+  var n=0,iv=setInterval(function(){
+    burst(26+Math.random()*(W-52),16+Math.random()*H*0.38,false);
+    if(++n>10)clearInterval(iv);
+  },300);
+}
+
+/* --- Musica di sottofondo: Moment --- */
+var bgm=document.getElementById('bgm'), musicBtn=document.getElementById('musicBtn'), musicOn=true;
+bgm.volume=0.22;
+function startMusic(){ if(musicOn){ bgm.play().then(function(){ musicBtn.style.display='block'; }).catch(function(){}); } }
+document.addEventListener('pointerdown', startMusic, {once:true});
+musicBtn.addEventListener('click',function(e){
+  e.stopPropagation();
+  musicOn=!musicOn;
+  if(musicOn){ bgm.play(); musicBtn.style.opacity='1'; }
+  else { bgm.pause(); musicBtn.style.opacity='0.45'; }
+});
+var voice=document.getElementById('aud');
+function fadeBgm(target){
+  var from=bgm.volume, steps=12, k=0;
+  var iv=setInterval(function(){ k++; bgm.volume=from+(target-from)*(k/steps); if(k>=steps) clearInterval(iv); },60);
+}
+voice.addEventListener('play',function(){ fadeBgm(0.05); });
+voice.addEventListener('ended',function(){ if(musicOn) fadeBgm(0.22); });
+voice.addEventListener('pause',function(){ if(musicOn && voice.ended!==true) fadeBgm(0.22); });
+})();
+</script>
+</div>
+</body>
+</html>
